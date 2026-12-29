@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رسالة من iTeam</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#dfe9ee">
+<meta property="og:title" content="وصلتك رسالة من iTeam">
+<meta property="og:description" content="افتح الرابط لقراءتها">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--brand:#084a6e;--line:#b9cad4;--paper:#fff;--ink:#12303f;--soft:#4d6877}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;overflow:hidden;color:var(--ink);font-family:Cairo,Tahoma,sans-serif;
+       background:radial-gradient(circle at 50% 40%,#fff,#d3e0e7 85%) #d3e0e7}
+  #view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+  button,input,textarea{font:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid #e28743;outline-offset:3px}
+
+  /* ١) بطاقة الكتابة */
+  #setup{position:fixed;inset:0;display:grid;place-items:safe center;padding:20px;overflow:auto;transition:opacity .6s,visibility .6s,transform .8s}
+  #setup.gone{pointer-events:none;opacity:0;visibility:hidden;transform:scale(.94)}
+  #form{width:min(440px,100%);display:grid;gap:16px;padding:30px 28px 26px;color:var(--ink);background:var(--paper);
+        border-radius:18px;box-shadow:0 24px 60px rgba(8,74,110,.22)}
+  h1{margin:0;font:700 clamp(27px,7.6vw,34px)/1.3 Amiri,serif;color:var(--brand)}
+  label,fieldset{display:grid;gap:2px;font-size:14px;color:var(--soft);border:0;padding:0;margin:0;min-width:0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  #form input:not([type=color]):not([type=radio]):not([type=checkbox]),textarea{width:100%;font:400 21px/1.6 Amiri,serif;color:var(--ink);background:transparent;
+        border:0;border-bottom:1.5px solid var(--line);border-radius:0;padding:3px 2px}
+  textarea{height:112px;resize:none}
+  ::placeholder{color:#6b8391;opacity:1}
+  #form input:not([type=radio]):not([type=checkbox]):focus,textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 1.5px 0 var(--brand)}
+  #go{border:0;border-radius:12px;padding:12px;font-weight:700;font-size:17px;color:#fff;background:var(--brand)}
+  #go:hover{background:#0b5f8c} #go:disabled{opacity:.6;cursor:default}
+
+  /* ٢) أزرار العرض */
+  #bar{position:fixed;inset:auto 0 max(18px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:10px;padding:0 16px;
+       pointer-events:none;opacity:0;visibility:hidden;transition:opacity .7s,visibility .7s}
+  #bar.on{opacity:1;visibility:visible}
+  #bar p{margin:0;font-size:14px;text-align:center;color:var(--ink)}
+  #bar div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+  #bar button{pointer-events:auto;border:0;border-radius:12px;padding:10px 20px;font-weight:700;color:var(--brand);background:#fff;box-shadow:0 0 0 1.5px var(--line) inset}
+  #bar #open{background:var(--brand);color:#fff;box-shadow:none}
+
+  /* ٣) الرسالة */
+  dialog{border:0;padding:0;background:none;max-width:none;max-height:none;width:min(560px,calc(100vw - 32px));margin:auto;overflow:visible}
+  dialog::backdrop{background:rgba(8,40,60,.5);animation:fade .5s}
+  dialog[open]{animation:out .75s cubic-bezier(.2,.8,.2,1)}
+  #letter{position:relative;max-height:86vh;max-height:86dvh;overflow:auto;padding:44px 34px 34px;text-align:center;color:var(--ink);
+          background:var(--paper);border-radius:22px;font-family:Amiri,serif;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+  #letter h2{margin:0 0 20px;font-size:36px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+  #letter p{margin:0;font-size:clamp(23px,5.6vw,30px);line-height:1.85;overflow-wrap:anywhere;min-height:.6em}
+  #letter #lLast{font-size:21px;color:var(--soft);margin-top:20px;min-height:0}
+  #letter #lFrom{font-size:24px;margin-top:10px;min-height:0;font-weight:700}
+  #letter p:empty#lLast,#letter p:empty#lFrom{display:none}
+  .w{display:inline-block;animation:word .6s both;animation-delay:var(--d)}
+  #close{position:absolute;top:12px;left:12px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--soft);font:24px/1 Cairo,sans-serif}
+  #close:hover{background:#e6eef2}
+  #mark{display:block;width:150px;margin:0 auto 14px}
+  @keyframes word{from{opacity:0;filter:blur(9px);transform:translateY(10px)}}
+  @keyframes fade{from{opacity:0}}
+  @keyframes out{from{opacity:0;transform:translate(var(--fx,0),var(--fy,0)) scale(.14,.1)}}
+  @media (max-height:640px){#form{gap:10px;padding-block:18px}textarea{height:76px}h1{font-size:27px}}
+  @media (prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important}}
+
+  /* وضع المستلم: من يفتح الرابط لا يرى بطاقة الكتابة */
+  #wait{display:none;position:fixed;inset:0;place-items:center;margin:0;padding:24px;text-align:center;font:400 26px/1.7 Amiri,serif;transition:opacity .8s}
+  .gift #wait{display:grid} #wait.gone{opacity:0;pointer-events:none}
+  .gift #setup,.gift #edit,.gift #share{display:none}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="view" aria-label="شعار iTeam ثلاثي الأبعاد"></canvas>
+
+<script>if (location.hash.startsWith('#g=')) document.documentElement.classList.add('gift');</script>
+<p id="wait" role="status">وصلتك رسالة…</p>
+
+<main id="setup">
+  <form id="form">
+    <h1>اكتب رسالتك ليتشكّل الشعار</h1>
+    <div class="two">
+      <label>إلى <input id="to" maxlength="18" required autocomplete="off" placeholder="نور"></label>
+      <label>من <input id="from" maxlength="18" autocomplete="off" placeholder="فريق iTeam"></label>
+    </div>
+    <label>الرسالة <textarea id="text" maxlength="600" required placeholder="شكراً لأنك جزء من هذا الفريق"></textarea></label>
+    <label>الجملة الأخيرة (اختياري) <input id="last" maxlength="60" autocomplete="off" placeholder="معاً نصنع الفرق"></label>
+    <button id="go" disabled>جارٍ التحميل…</button>
+  </form>
+</main>
+
+<div id="bar">
+  <p id="hint" role="status">اسحب لتدوير الشعار، واضغط على الظرف لقراءة الرسالة</p>
+  <div><button type="button" id="open">افتح الرسالة</button><button type="button" id="share">انسخ الرابط</button><button type="button" id="edit">تعديل</button></div>
+</div>
+
+<dialog id="dlg" aria-labelledby="lTo">
+  <article id="letter">
+    <button type="button" id="close" aria-label="إغلاق الرسالة">✕</button>
+    <svg id="mark" viewBox="0 0 290.6 139.4" role="img" aria-label="iTeam"></svg>
+    <h2 id="lTo"></h2><div id="lText"></div><p id="lLast"></p><p id="lFrom"></p>
+  </article>
+</dialog>
+
+<script type="module" onerror="for (const id of ['go','wait']) document.getElementById(id).textContent='تعذّر التحميل، تأكد من الإنترنت ثم حدّث الصفحة'">
+import * as THREE from 'three';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============ عدّل هنا ============ */
+const CONFIG = {
+  to: '', from: '', text: '', last: '',
+  seal: '#e28743',           // لون ختم الظرف
+  depth: 15,                 // سماكة الشعار
+  points: 30000,             // قلّلها إذا كان الجهاز بطيئاً
+};
+/* ================================== */
+
+// مسارات الشعار الأصلية من ملف logo new.pdf: [اللون، المسار]
+const LOGO = [
+  ['#449dac', 'M80.5 14.38C80.5 20.47 75.84 25.41 70.09 25.41C64.34 25.41 59.68 20.47 59.68 14.38C59.68 8.29 64.34 3.35 70.09 3.35C75.84 3.35 80.5 8.29 80.5 14.38Z'],
+  ['#449dac', 'M62.26 33.27C57.65 29.31 56.76 26.44 56.53 25.21C56.48 24.95 56.38 24.35 56.3 23.72C55.86 20.56 55.97 18.82 55.88 17.84C55.56 14.44 51.91 10.63 47.6 9.73C43.94 8.97 41.01 10.57 40.52 10.84C36.21 13.28 34.18 18.71 35.2 23.4C36 27.1 38.81 30.85 42.14 31.65C43.15 31.89 43.52 31.7 45.61 32.11C46.73 32.33 48.8 32.75 51.16 33.87C53.25 34.86 55.33 35.85 56.9 38.09C57.96 39.61 58.3 41.14 58.66 42.63C58.92 43.76 59.1 45.13 59.44 47.86C59.7 49.92 59.66 49.88 59.77 50.32C60.35 52.66 61.72 54.29 62.4 55C63.07 55.69 65.48 58 69.06 58.24C73.25 58.53 76.94 55.92 78.55 53.1C79.22 51.93 80.08 49.73 80.31 47.31C80.38 46.49 80.4 45.48 80.77 43.97C80.92 43.35 81.22 42.29 81.79 41.05C81.79 41.05 82.54 39.41 83.5 38.13C86.78 33.78 94.75 32.82 95.3 32.76C96.23 32.66 97.33 32.6 98.76 32.02C100.78 31.2 102.06 29.9 102.6 29.28C105.16 26.39 105.23 22.92 105.24 22.01C105.25 20.96 105.13 17.43 102.47 14.36C101.72 13.51 99.7 11.26 96.22 10.75C92.74 10.24 90.11 11.82 89.28 12.37C87.32 13.69 86.34 15.39 85.63 16.64C84.92 17.87 84.68 18.73 84.56 19.28C84.34 20.32 84.42 21 84.42 21.73C84.42 23.88 83.72 25.56 83.17 26.88C82.8 27.76 81.98 29.69 80.17 31.56C79.63 32.11 77.25 34.47 73.27 35.45C71.92 35.78 68.64 36.59 65.13 35.08C63.84 34.52 62.89 33.81 62.26 33.27Z'],
+  ['#e28743', 'M62.26 106.08C57.65 110.04 56.76 112.91 56.53 114.14C56.48 114.4 56.38 115 56.3 115.62C55.86 118.79 55.97 120.52 55.88 121.51C55.56 124.91 51.91 128.72 47.6 129.61C43.94 130.37 41.01 128.78 40.52 128.5C36.21 126.07 34.18 120.64 35.2 115.95C36 112.25 38.81 108.5 42.14 107.7C43.15 107.46 43.52 107.65 45.61 107.23C46.73 107.02 48.8 106.59 51.16 105.47C53.25 104.48 55.33 103.5 56.9 101.26C57.96 99.74 58.3 98.21 58.66 96.72C58.92 95.58 59.1 94.22 59.44 91.48C59.7 89.43 59.66 89.47 59.77 89.03C60.35 86.69 61.72 85.05 62.4 84.35C63.07 83.66 65.48 81.34 69.06 81.1C73.25 80.82 76.94 83.42 78.55 86.25C79.22 87.42 80.08 89.61 80.31 92.04C80.38 92.86 80.4 93.87 80.77 95.37C80.92 96 81.22 97.06 81.79 98.29C81.79 98.29 82.54 99.93 83.5 101.21C86.78 105.57 94.75 106.53 95.3 106.59C96.23 106.69 97.33 106.75 98.76 107.33C100.78 108.15 102.06 109.45 102.6 110.06C105.16 112.95 105.23 116.43 105.24 117.34C105.25 118.39 105.13 121.92 102.47 124.98C101.72 125.84 99.7 128.09 96.22 128.6C92.74 129.1 90.11 127.53 89.28 126.97C87.32 125.66 86.34 123.96 85.63 122.71C84.92 121.48 84.68 120.61 84.56 120.07C84.34 119.02 84.42 118.35 84.42 117.61C84.42 115.46 83.72 113.78 83.17 112.47C82.8 111.58 81.98 109.66 80.17 107.79C79.63 107.24 77.25 104.88 73.27 103.9C71.92 103.57 68.64 102.76 65.13 104.27C63.84 104.83 62.89 105.54 62.26 106.08Z'],
+  ['#e28743', 'M80.5 124.97C80.5 118.88 75.84 113.94 70.09 113.94C64.34 113.94 59.68 118.88 59.68 124.97C59.68 131.06 64.34 135.99 70.09 135.99C75.84 135.99 80.5 131.06 80.5 124.97Z'],
+  ['#9d2821', 'M33.43 78.08C29.47 82.7 26.61 83.6 25.38 83.83C25.12 83.88 24.52 83.97 23.9 84.06C20.74 84.5 19.01 84.39 18.02 84.48C14.63 84.8 10.82 88.45 9.93 92.77C9.17 96.44 10.77 99.38 11.04 99.86C13.47 104.18 18.89 106.21 23.58 105.19C27.27 104.39 31.01 101.57 31.81 98.24C32.05 97.23 31.86 96.86 32.27 94.76C32.49 93.65 32.91 91.57 34.03 89.2C35.02 87.11 36 85.03 38.24 83.46C39.76 82.4 41.29 82.05 42.77 81.7C43.91 81.43 45.27 81.26 48 80.91C50.05 80.65 50.01 80.7 50.45 80.59C52.79 80.01 54.42 78.63 55.13 77.94C55.82 77.28 58.12 74.87 58.36 71.27C58.65 67.09 56.05 63.38 53.23 61.77C52.06 61.11 49.87 60.24 47.45 60.01C46.63 59.94 45.62 59.92 44.12 59.55C43.49 59.4 42.44 59.1 41.2 58.53C41.2 58.53 39.56 57.78 38.29 56.82C33.94 53.53 32.98 45.55 32.92 45C32.82 44.07 32.76 42.96 32.18 41.53C31.36 39.51 30.06 38.22 29.45 37.68C26.56 35.12 23.09 35.05 22.19 35.04C21.14 35.03 17.61 35.15 14.55 37.82C13.7 38.56 11.45 40.59 10.95 44.07C10.44 47.56 12.01 50.2 12.57 51.02C13.88 52.99 15.58 53.97 16.82 54.69C18.05 55.39 18.92 55.64 19.46 55.75C20.5 55.97 21.18 55.89 21.91 55.89C24.06 55.89 25.74 56.59 27.05 57.14C27.93 57.51 29.85 58.34 31.72 60.15C32.27 60.69 34.62 63.07 35.6 67.06C35.94 68.41 36.74 71.69 35.23 75.21C34.68 76.5 33.97 77.46 33.43 78.08Z'],
+  ['#9d2821', 'M14.57 59.82C20.65 59.82 25.58 64.49 25.58 70.24C25.58 76 20.65 80.67 14.57 80.67C8.49 80.67 3.56 76 3.56 70.24C3.56 64.49 8.49 59.82 14.57 59.82Z'],
+  ['#084a6e', 'M106.12 78.08C110.08 82.7 112.94 83.6 114.17 83.83C114.43 83.88 115.03 83.97 115.65 84.06C118.81 84.5 120.54 84.39 121.53 84.48C124.92 84.8 128.73 88.45 129.62 92.77C130.38 96.44 128.78 99.38 128.51 99.86C126.08 104.18 120.66 106.21 115.98 105.19C112.28 104.39 108.54 101.57 107.74 98.24C107.5 97.23 107.69 96.86 107.28 94.76C107.06 93.65 106.64 91.57 105.52 89.2C104.53 87.11 103.55 85.03 101.31 83.46C99.79 82.4 98.26 82.05 96.78 81.7C95.64 81.43 94.28 81.26 91.55 80.91C89.5 80.65 89.54 80.7 89.1 80.59C86.76 80.01 85.13 78.63 84.42 77.94C83.74 77.28 81.43 74.87 81.19 71.27C80.9 67.09 83.5 63.38 86.32 61.77C87.49 61.11 89.68 60.24 92.1 60.01C92.93 59.94 93.93 59.92 95.43 59.55C96.06 59.4 97.11 59.1 98.35 58.53C98.35 58.53 99.99 57.78 101.26 56.82C105.61 53.53 106.57 45.55 106.63 45C106.73 44.07 106.79 42.96 107.37 41.53C108.19 39.51 109.49 38.22 110.1 37.68C112.99 35.12 116.46 35.05 117.36 35.04C118.41 35.03 121.94 35.15 125 37.82C125.85 38.56 128.1 40.59 128.6 44.07C129.11 47.56 127.54 50.2 126.99 51.02C125.67 52.99 123.98 53.97 122.73 54.69C121.5 55.39 120.64 55.64 120.09 55.75C119.05 55.97 118.37 55.89 117.64 55.89C115.49 55.89 113.81 56.59 112.51 57.14C111.62 57.51 109.7 58.34 107.83 60.15C107.28 60.69 104.93 63.07 103.95 67.06C103.61 68.41 102.81 71.69 104.32 75.21C104.87 76.5 105.58 77.46 106.12 78.08Z'],
+  ['#084a6e', 'M124.98 59.82C118.9 59.82 113.97 64.49 113.97 70.24C113.97 76 118.9 80.67 124.98 80.67C131.06 80.67 135.99 76 135.99 70.24C135.99 64.49 131.06 59.82 124.98 59.82Z'],
+  ['#004a71', 'M242.38 75.91C242.38 72.19 242.26 68.97 242.14 66.39L251.03 66.39L251.45 69.87L251.66 69.87C252.72 68.48 255.24 65.76 260.21 65.76C263.89 65.76 266.77 67.42 268.02 70.21L268.14 70.21C269.28 68.77 270.62 67.67 272.1 66.9C273.59 66.14 275.3 65.76 277.21 65.76C283.44 65.76 287.02 70.13 287.02 77.9L287.02 94.37L276.74 94.37L276.74 79.44C276.74 75.97 275.7 73.98 273.35 73.98C271.66 73.98 270.59 75.03 270.12 76.35C269.91 76.94 269.84 77.8 269.84 78.42L269.84 94.37L259.56 94.37L259.56 79.16C259.56 76.03 258.58 73.98 256.18 73.98C254.29 73.98 253.36 75.34 252.97 76.27C252.7 76.92 252.66 77.68 252.66 78.35L252.66 94.37L242.38 94.37Z'],
+  ['#004a71', 'M227.03 81.45C223.21 81.47 220.7 82.59 220.7 85.19C220.7 87.16 221.98 88.07 223.53 88.07C224.87 88.07 226.39 87.22 226.88 85.76C227 85.39 227.03 84.9 227.03 84.41ZM228.26 94.37L227.73 91.85L227.55 91.85C225.63 94.07 222.91 94.95 219.95 94.95C214.45 94.95 210.88 90.95 210.88 86.18C210.88 78.67 217.87 75.45 226.7 75.42L226.7 75.09C226.7 73.82 225.64 72.6 222.24 72.6C219.34 72.6 216.51 73.52 214.63 74.57L212.86 68.27C214.68 67.33 218.66 65.81 224.2 65.81C234.19 65.81 236.88 71.65 236.88 78.15L236.88 87.68C236.88 90.31 237.03 92.8 237.35 94.37Z'],
+  ['#004a71', 'M191.73 77.1L198.89 77.1C198.89 75.07 197.97 72.3 195.38 72.3C192.98 72.3 191.96 74.98 191.73 77.1M207.53 83.57L191.87 83.57C192.33 86.15 194.64 87.58 198.34 87.58C200.83 87.58 203.05 87.22 205.08 86.52L206.46 93.5C203.97 94.47 200.65 94.95 197.14 94.95C187.9 94.95 182.08 89.66 182.08 80.8C182.08 72.39 187.35 65.81 195.94 65.81C204.06 65.81 207.9 71.84 207.9 79.23C207.9 80.98 207.76 82.55 207.53 83.57Z'],
+  ['#004a71', 'M151.94 64.18L151.94 57.5L183.69 57.5L183.69 64.18L172.63 64.18L172.63 93.24L162.85 93.24L162.85 64.18Z'],
+  ['#004a71', 'M150.54 55.15C150.54 58.18 148.18 60.64 145.27 60.64C142.35 60.64 139.99 58.18 139.99 55.15C139.99 52.12 142.35 49.66 145.27 49.66C148.18 49.66 150.54 52.12 150.54 55.15Z'],
+  ['#004a71', 'M149.64 91.93L140.48 91.93L140.48 63.43L149.64 63.43Z'],
+];
+
+const $ = id => document.getElementById(id);
+const view = $('view');
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ramp = (t, a, b) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+
+/* ---------- المشهد ثلاثي الأبعاد ---------- */
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, alpha: true }); }
+catch (e) { $('go').textContent = $('wait').textContent = 'هذا المتصفح لا يدعم العرض ثلاثي الأبعاد'; throw e; }
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping;      // يحافظ على ألوان الشعار
+renderer.toneMappingExposure = 0.78;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
+scene.add(new THREE.HemisphereLight('#ffffff', '#b8c8d2', 1.1));
+{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55; pm.dispose(); }
+const lights = new THREE.Group(); scene.add(lights);   // تدور مع الكاميرا فتبقى كل الجهات مضاءة
+const sun = new THREE.DirectionalLight('#ffffff', 2.1);
+sun.position.set(-4, 7, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -3.6, right: 3.6, top: 3, bottom: -3.6, near: 1, far: 20 });
+sun.shadow.normalBias = 0.03;
+sun.shadow.radius = 4;
+const rim = new THREE.DirectionalLight('#cfe6ff', 1.0);
+rim.position.set(5, 2, -4);
+lights.add(sun, rim);
+
+const tilt = new THREE.Group();      // الحاوية العامة
+const stage = new THREE.Group();
+tilt.add(stage); scene.add(tilt);
+
+// كل المواد "تتكوّن" من حبيبات حسب uReveal
+const uReveal = { value: 0 };
+function material(opts) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.62, side: THREE.DoubleSide, ...opts });
+  m.onBeforeCompile = s => {
+    s.uniforms.uReveal = uReveal;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRaw;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRaw = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vRaw; uniform float uReveal;
+      float grain(vec3 p){ p = floor(p * 70.0); return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }`)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (grain(vRaw) >= uReveal) discard;');
+  };
+  return m;
+}
+
+/* ---------- الشعار المجسّم ---------- */
+const WIDE = 290.585, TALL = 139.346, UNIT = 5.7 / WIDE;
+const logoParts = LOGO.map(([hex, d]) => {
+  const path = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`).paths[0];
+  const geo = new THREE.ExtrudeGeometry(SVGLoader.createShapes(path), { depth: CONFIG.depth, curveSegments: 14, bevelEnabled: true, bevelThickness: 1.6, bevelSize: 0.7, bevelOffset: -0.7, bevelSegments: 4 });
+  geo.translate(-WIDE / 2, -TALL / 2, -CONFIG.depth / 2).rotateX(Math.PI).scale(UNIT, UNIT, UNIT);   // محور y في الملف إلى الأسفل
+  const m = new THREE.Mesh(geo, material({ color: hex, roughness: 0.38, metalness: 0.05 }));
+  m.castShadow = m.receiveShadow = true; stage.add(m); return m;
+});
+for (const [hex, d] of LOGO) {
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', d); p.setAttribute('fill', hex); $('mark').append(p);
+}
+
+/* ---------- الظرف القابل للضغط ---------- */
+const envCanvas = Object.assign(document.createElement('canvas'), { width: 768, height: 512 });
+const envTex = new THREE.CanvasTexture(envCanvas); envTex.colorSpace = THREE.SRGBColorSpace; envTex.anisotropy = 8;
+const envMat = material({ map: envTex, roughness: 0.85, emissive: '#9fd3e6', emissiveIntensity: 0 });
+envMat.color.setScalar(1.28);
+const envelope = new THREE.Group();
+const envBody = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.72, 0.03), envMat); envBody.castShadow = true;
+const sealMat = material({ color: CONFIG.seal, roughness: 0.35 });
+const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.035, 28), sealMat);
+seal.rotation.x = Math.PI / 2; seal.position.set(0, 0.0, 0.03);
+envelope.add(envBody, seal); stage.add(envelope);
+function paintEnvelope() {
+  const c = envCanvas.getContext('2d'), w = 768, h = 512;
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+  c.strokeStyle = '#9fb6c3'; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(0, h); c.lineTo(w * .4, h * .44); c.moveTo(w, h); c.lineTo(w * .6, h * .44); c.stroke();
+  c.fillStyle = '#e9f0f4'; c.beginPath(); c.moveTo(0, 0); c.lineTo(w / 2, h * .54); c.lineTo(w, 0); c.closePath(); c.fill(); c.stroke();
+  c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8);
+  const s = 'إلى ' + CONFIG.to; let size = 100;
+  c.fillStyle = '#084a6e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl';
+  do c.font = `700 ${size}px Amiri, serif`; while (c.measureText(s).width > 560 && (size -= 4) > 30);
+  c.fillText(s, w / 2, h * .8); envTex.needsUpdate = true;
+}
+
+/* ---------- الجسيمات التي تتجمّع لتصير شعاراً ---------- */
+const uTime = { value: 0 }, uGather = { value: 0 }, uFade = { value: 1 }, uPx = { value: 1 };
+let cloudColors, cloudTargets;
+{
+  const N = CONFIG.points, from = new Float32Array(N * 3), to = new Float32Array(N * 3), r = new Float32Array(N);
+  cloudColors = new THREE.BufferAttribute(new Float32Array(N * 3), 3); cloudTargets = new THREE.BufferAttribute(to, 3);
+  for (let i = 0; i < N; i++) {
+    const a = rnd() * 6.283, d = 1.5 + rnd() * 4.5;
+    from.set([Math.cos(a) * d, (rnd() - 0.45) * 8, Math.sin(a) * d], i * 3);
+    r[i] = rnd();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', cloudTargets);
+  g.setAttribute('aFrom', new THREE.BufferAttribute(from, 3));
+  g.setAttribute('aRnd', new THREE.BufferAttribute(r, 1));
+  g.setAttribute('aColor', cloudColors);
+  const pts = new THREE.Points(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uTime, uGather, uFade, uPx },
+    vertexShader: `attribute vec3 aFrom, aColor; attribute float aRnd; varying vec3 vC; varying float vA;
+      uniform float uTime, uGather, uPx;
+      void main(){
+        float k = clamp(uGather * 1.6 - aRnd * 0.6, 0.0, 1.0); k = k * k * (3.0 - 2.0 * k);
+        float a = (1.0 - k) * (2.2 + aRnd * 2.0); float c = cos(a), s = sin(a);
+        vec3 p = mix(aFrom, position, k); p.xz = mat2(c, s, -s, c) * p.xz;
+        p += (1.0 - k) * 0.25 * sin(uTime * 1.3 + aRnd * 40.0 + vec3(0.0, 2.0, 4.0));
+        vC = aColor; vA = mix(0.55, 1.0, k);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = (3.0 + 4.0 * fract(aRnd * 17.0)) * 18.0 * uPx / -mv.z; gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `varying vec3 vC; varying float vA; uniform float uFade;
+      void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;
+        gl_FragColor = vec4(vC, smoothstep(0.5, 0.25, d) * vA * uFade); }`
+  }));
+  pts.frustumCulled = false; pts.name = 'cloud'; stage.add(pts);
+}
+// كل حبيبة تأخذ موضعها ولونها من سطح الشعار
+function paintCloud() {
+  const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const src = logoParts.map(m => {
+    const p = m.geometry.attributes.position; let area = 0;
+    for (let i = 0; i < p.count; i += 3) area += b.fromBufferAttribute(p, i + 1).sub(a.fromBufferAttribute(p, i)).cross(v.fromBufferAttribute(p, i + 2).sub(a)).length();
+    return { area, sampler: new MeshSurfaceSampler(m).build(), rgb: m.material.color.getRGB({}, THREE.SRGBColorSpace) };
+  });
+  const total = src.reduce((n, x) => n + x.area, 0);
+  for (let i = 0; i < CONFIG.points; i++) {
+    let w = rnd() * total, j = 0; while ((w -= src[j].area) > 0 && j < src.length - 1) j++;
+    src[j].sampler.sample(v); cloudTargets.setXYZ(i, v.x, v.y, v.z);
+    cloudColors.setXYZ(i, src[j].rgb.r, src[j].rgb.g, src[j].rgb.b);
+  }
+  cloudTargets.needsUpdate = cloudColors.needsUpdate = true;
+}
+
+/* ---------- حبيبات خفيفة حول الشعار ---------- */
+const dust = (() => {
+  const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32); grad.addColorStop(0, '#fff'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  const p = []; for (let i = 0; i < 120; i++) { const a = rnd() * 6.283, d = 2.4 + rnd() * 3.5; p.push(Math.cos(a) * d, (rnd() - .5) * 8, Math.sin(a) * d); }
+  const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  const o = new THREE.Points(geo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), color: '#459dac', size: 0.08, transparent: true, opacity: 0.4, depthWrite: false }));
+  scene.add(o); return o;
+})();
+
+/* ---------- التحريك باللمس والفأرة ---------- */
+const controls = new OrbitControls(camera, view);
+controls.enableDamping = true; controls.dampingFactor = 0.06;
+controls.enablePan = false; controls.enabled = false;
+controls.minPolarAngle = 0.4; controls.maxPolarAngle = 2.5;
+let homeDist = 0, envScale = 1.2, quality = 1;     // الدقة تنخفض تلقائياً على الأجهزة البطيئة
+function resize() {
+  const w = innerWidth, h = innerHeight, a = w / h, old = homeDist;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * quality); renderer.setSize(w, h, false);
+  camera.aspect = a; camera.updateProjectionMatrix();
+  homeDist = Math.max(11.6, 12.4 / a);
+  uPx.value = renderer.domElement.height / 1920 * homeDist / 17;
+  envScale = a < 1 ? 1.6 : 1.2;                       // ظرف أكبر على الجوال
+  envelope.position.set(0, -1.62 - 0.36 * envScale, 0.1);
+  controls.minDistance = homeDist * 0.45; controls.maxDistance = homeDist * 1.4;
+  if (old) camera.position.sub(controls.target).multiplyScalar(homeDist / old).add(controls.target); else home();
+}
+function home() { controls.target.set(0, -0.75, 0); camera.position.set(0, -0.75, homeDist); controls.update(); }
+
+/* ---------- الحركة ---------- */
+const GROWN = 4.6;                 // ثواني تكوّن الشعار
+let phase = 0, dir = 0, spin = 0, hover = false, opened = false, last = performance.now();
+const tmp = new THREE.Vector3();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.2, (now - last) / 1000), t = now / 1000; last = now;
+  phase = clamp(phase + dt * dir * (dir < 0 ? 2.2 : 1), 0, GROWN);
+  if (dir > 0 && phase >= GROWN && !controls.enabled) ready();
+
+  uTime.value = calm ? 0 : t; uGather.value = clamp(phase / 2.9);
+  uReveal.value = ramp(phase, 2.3, 4) * 1.001; uFade.value = 1 - ramp(phase, 3.2, 4.3);
+  const solid = uReveal.value > 0;
+  for (const o of stage.children) o.visible = o.name === 'cloud' ? uFade.value > 0 : solid;
+  envelope.visible = solid && !$('dlg').open;
+
+  if (phase === 0 && !calm) spin = (spin + dt * 0.08) % (Math.PI * 2);
+  const back = spin > Math.PI ? spin - Math.PI * 2 : spin;
+  stage.rotation.y = (back - 1.1) * (1 - ramp(phase, 0, GROWN)) + (calm ? 0 : 0.1 * Math.sin(t * 0.7) * ramp(phase, 4, GROWN));
+
+  // الظرف يتأرجح قليلاً حتى يُفتح أول مرة
+  envelope.rotation.z = opened || calm ? 0 : 0.06 * Math.sin(t * 3);
+  const k = 1 - Math.exp(-dt * 10);
+  envelope.scale.setScalar(lerp(envelope.scale.x, hover ? envScale * 1.08 : envScale, k));
+  envMat.emissiveIntensity = lerp(envMat.emissiveIntensity, hover ? 0.28 : 0, k);
+
+  if (!calm) dust.rotation.y = t * 0.03;
+  controls.update(); lights.rotation.y = controls.getAzimuthalAngle();
+  tune(now);                       // قبل الرسم، لأن تغيير المقاس يمسح اللوحة
+  renderer.render(scene, camera);
+}
+let frames = 0, since = 0, raises = 3;
+function tune(now) {
+  if (document.hidden || now - since > 4000) { since = now; frames = 0; return; }
+  frames++;
+  if (now - since < 1500) return;
+  const fps = frames * 1000 / (now - since); since = now; frames = 0;
+  if (fps < 40 && quality > 0.55) { quality -= 0.15; resize(); }
+  else if (fps > 57 && quality < 1 && raises-- > 0) { quality = Math.min(1, quality + 0.15); resize(); }
+}
+
+/* ---------- الضغط على الظرف ---------- */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+function overEnvelope(e) {
+  if (!controls.enabled) return false;
+  mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects([envBody, ...logoParts])[0];   // لا يُضغط إن كان الشعار أمامه
+  return hit?.object === envBody;
+}
+let down = null;
+view.addEventListener('pointerdown', e => { down = e.isPrimary ? { x: e.clientX, y: e.clientY, on: overEnvelope(e) } : null; });
+view.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  hover = !e.buttons && overEnvelope(e); view.style.cursor = hover ? 'pointer' : e.buttons ? 'grabbing' : 'grab';
+});
+view.addEventListener('pointerleave', () => { hover = false; });
+view.addEventListener('pointerup', e => {                         // ضغطة وليست سحباً
+  if (down?.on && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8) openLetter();
+  down = null;
+});
+
+/* ---------- الرسالة ---------- */
+function openLetter() {
+  if ($('dlg').open) return;
+  envelope.getWorldPosition(tmp).project(camera);
+  $('dlg').style.setProperty('--fx', tmp.x * innerWidth / 2 + 'px');
+  $('dlg').style.setProperty('--fy', -tmp.y * innerHeight / 2 + 'px');
+  $('lTo').textContent = 'إلى ' + CONFIG.to;
+  const lines = CONFIG.text.split('\n').map(l => l.trim().split(/\s+/).filter(Boolean));
+  const step = Math.min(0.16, 5 / Math.max(1, lines.flat().length)); let n = 0;
+  const word = w => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w; s.style.setProperty('--d', 0.6 + n++ * step + 's'); return s; };
+  $('lText').replaceChildren(...lines.map(l => { const p = document.createElement('p'); l.forEach((w, i) => p.append(i ? ' ' : '', word(w))); return p; }));
+  $('lLast').replaceChildren(...(CONFIG.last ? [word(CONFIG.last)] : []));
+  $('lFrom').replaceChildren(...(CONFIG.from ? [word('من ' + CONFIG.from)] : []));
+  opened = true; hover = false; $('dlg').showModal(); $('letter').scrollTop = 0;
+}
+$('open').onclick = openLetter;
+$('close').onclick = () => $('dlg').close();
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+
+/* ---------- النموذج ---------- */
+for (const id of ['to', 'text']) {
+  $(id).addEventListener('input', () => $(id).setCustomValidity(''));
+  $(id).addEventListener('invalid', () => $(id).setCustomValidity(id === 'to' ? 'اكتب اسم من ستصله الرسالة' : 'اكتب الرسالة أولاً'));
+}
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  for (const id of ['to', 'text']) if (!$(id).value.trim()) { $(id).value = ''; $(id).reportValidity(); return; }
+  for (const id of ['to', 'from', 'text', 'last']) CONFIG[id] = $(id).value.trim();
+  grow();
+});
+function grow() {
+  paintEnvelope(); opened = false; document.activeElement?.blur();
+  $('setup').classList.add('gone'); $('wait').classList.add('gone'); dir = 1; if (calm) phase = GROWN;
+}
+
+/* ---------- رابط الرسالة ---------- */
+// كل البيانات داخل الرابط بعد علامة #، فلا تُرسل إلى الخادم ولا تُحفظ في أي مكان
+const LIMITS = { to: 18, from: 18, text: 600, last: 60 };
+function giftLink() {
+  const bytes = new TextEncoder().encode(JSON.stringify([CONFIG.to, CONFIG.from, CONFIG.text, CONFIG.last]));
+  const code = btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return location.href.split('#')[0] + '#g=' + code;
+}
+function readGift() {
+  if (!location.hash.startsWith('#g=')) return false;
+  try {
+    const raw = atob(location.hash.slice(3).replace(/-/g, '+').replace(/_/g, '/'));
+    const [to, from, text, last] = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(raw, c => c.charCodeAt(0))));
+    const g = { to, from, text, last };
+    for (const k in g) g[k] = String(g[k] ?? '').trim().slice(0, LIMITS[k]);
+    if (!g.to || !g.text) return false;
+    Object.assign(CONFIG, g); return true;
+  } catch { return false; }
+}
+const HINT = $('hint').textContent; let hintTimer;
+function say(text) { $('hint').textContent = text; clearTimeout(hintTimer); hintTimer = setTimeout(() => { $('hint').textContent = HINT; }, 7000); }
+$('share').onclick = async () => {
+  const url = giftLink(), local = location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname);
+  if (!local && navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: 'رسالة إلى ' + CONFIG.to, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); }
+  catch { prompt('انسخ الرابط:', url); return; }
+  say(local ? 'نُسخ الرابط، لكنه يعمل على جهازك فقط حتى ترفع الصفحة على موقع' : 'نُسخ الرابط، أرسله إلى ' + CONFIG.to);
+};
+addEventListener('hashchange', () => location.reload());
+function ready() { controls.enabled = true; view.style.cursor = 'grab'; $('bar').classList.add('on'); }
+$('edit').onclick = () => {
+  controls.enabled = false; hover = false; view.style.cursor = ''; home(); dir = -1; if (calm) phase = 0;
+  $('bar').classList.remove('on'); $('setup').classList.remove('gone'); $('to').focus({ preventScroll: true });
+};
+
+await Promise.race([
+  Promise.all(['400 60px Amiri', '700 60px Amiri'].map(f => document.fonts.load(f, 'نور'))).catch(() => {}),
+  new Promise(r => setTimeout(r, 4000)),
+]);
+const gift = readGift();
+if (!gift) document.documentElement.classList.remove('gift');   // رابط عادي أو تالف: نعرض بطاقة الكتابة
+else document.title = 'رسالة إلى ' + CONFIG.to;
+paintCloud(); resize(); addEventListener('resize', resize);
+$('go').disabled = false; $('go').textContent = 'أظهر الشعار';
+requestAnimationFrame(frame);
+if (gift) setTimeout(grow, 1400);
+</script>
+</body>
+</html>
